@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="it" class="play">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Star Wars — Opening Crawl • Demo</title>
+  <meta name="color-scheme" content="dark" />
+  <style>
+    :root{
+      --bg:#000; --text:#e5e7eb; --sw-yellow:#ffe81f; --blue:#8ab4ff;
+      --ui:rgba(255,255,255,.08); --line:rgba(255,255,255,.18);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:var(--bg); color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif;
+      -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+      overflow-x:hidden;
+    }
+
+    /* ===== Starfield canvas (kept) ===== */
+    canvas#starfield{ position:fixed; inset:0; z-index:-2; background:#000; }
+
+    /* Vignetta soffusa per profondità */
+    .vignette{ position:fixed; inset:0; pointer-events:none; z-index:-1;
+      background: radial-gradient(1200px 800px at 50% 30%, rgba(255,255,255,.06), transparent 60%),
+                  radial-gradient(1000px 600px at 80% 10%, rgba(134,200,255,.08), transparent 60%);
+      mask-image: radial-gradient(circle at 50% 50%, black 40%, transparent 90%);
+    }
+
+    /* ===== Opening scene ===== */
+    .scene{ min-height:100svh; display:grid; place-items:center; position:relative; overflow:hidden; }
+
+    /* 1) "A long time ago..." */
+    .long-ago{ position:absolute; top:16vh; text-align:center; font-size:clamp(20px,3vw,28px); letter-spacing:.02em; color:var(--blue); opacity:0; }
+    .play .long-ago{ animation:longago 4.5s ease-out .5s both; }
+    @keyframes longago{
+      0%{opacity:0}
+      15%{opacity:1}
+      80%{opacity:1}
+      100%{opacity:0}
+    }
+
+    /* 2) Title card */
+    .title-card{ position:absolute; top:40vh; font-weight:900; letter-spacing:.08em; color:var(--sw-yellow); text-align:center; opacity:0; }
+    .title-card .sw{ font-size:clamp(60px,12vw,160px); line-height:.8; text-shadow:0 0 22px rgba(255,232,31,.35); }
+    .title-card .tag{ display:block; font-size:clamp(12px,2.2vw,18px); opacity:.9; letter-spacing:.2em; margin-top:10px; }
+    .play .title-card{ animation:titleIn 3s ease-out 5.2s both; }
+    @keyframes titleIn{
+      0%{opacity:0; transform:translateY(40px) scale(1.08)}
+      25%{opacity:1}
+      80%{opacity:1}
+      100%{opacity:0; transform:translateY(-60px) scale(.9)}
+    }
+
+    /* 3) Opening crawl */
+    .crawl-wrap{ position:absolute; bottom:-8vh; width:min(820px,92vw); height:72vh; perspective:480px; pointer-events:none; }
+    .crawl{ position:absolute; inset:auto 0 0; margin:0 auto; width:100%; color:var(--sw-yellow);
+      text-shadow:0 0 10px rgba(255,232,31,.35); font-size:clamp(18px,2.2vw,22px); line-height:1.6; text-align:justify;
+      transform-origin:50% 100%; transform:rotateX(24deg) translateY(72vh);
+    }
+    .crawl h2{ text-align:center; margin:0 0 .8em; font-size:clamp(18px,2.4vw,24px); letter-spacing:.25em; }
+    .crawl p{ margin:.6em 0; }
+    .play .crawl{ animation:crawl 55s linear 8.6s both; }
+    @keyframes crawl{ to{ transform:rotateX(24deg) translateY(-220vh);} }
+
+    /* Nebula planet for extra spice */
+    .planet{ position:fixed; left:-140px; top:28vh; width:240px; height:240px; border-radius:50%; z-index:-1;
+      background:radial-gradient(120px 120px at 35% 30%, #bcd3ff, #6b7ac9 55%, #1a1e36 70%, #000 80%);
+      box-shadow: 0 0 70px rgba(120,150,255,.28), inset -40px -50px 120px rgba(0,0,0,.6);
+      animation:orbit 80s linear infinite;
+    }
+    @keyframes orbit{
+      0%{ transform:translateX(0) translateY(0) scale(1) }
+      50%{ transform:translateX(115vw) translateY(-18vh) scale(1.18) }
+      100%{ transform:translateX(0) translateY(0) scale(1) }
+    }
+
+    /* Controls */
+    .controls{ position:fixed; right:16px; bottom:16px; display:flex; gap:10px; z-index:10; }
+    .btn{ border:1px solid var(--line); background:var(--ui); color:#fff; padding:10px 14px; border-radius:999px; cursor:pointer; font-size:14px; backdrop-filter: blur(10px) saturate(140%); }
+    .btn:hover{ border-color:#fff; }
+
+    /* Hyperspace flash */
+    .flash{ position:fixed; inset:0; pointer-events:none; z-index:9; opacity:0; }
+    .flash.show{ animation:flash .6s ease-out; }
+    @keyframes flash{ 0%{opacity:0; background:white} 15%{opacity:.95; background:white} 100%{opacity:0; background:transparent} }
+
+    /* Footer note */
+    footer{ position:fixed; left:16px; bottom:16px; opacity:.6; font-size:13px }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce){
+      .planet{ animation-duration:1ms; animation-iteration-count:1 }
+      .play .long-ago, .play .title-card, .play .crawl{ animation-duration:1ms; animation-iteration-count:1 }
+    }
+  </style>
+</head>
+<body class="play">
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="planet" aria-hidden="true"></div>
+  <div class="flash" id="flash" aria-hidden="true"></div>
+
+  <main class="scene" aria-label="Star Wars Opening Crawl">
+    <div class="long-ago">Tanto tempo fa, in una galassia lontana lontana…</div>
+    <div class="title-card">
+      <div class="sw">STAR WARS</div>
+      <span class="tag">opening crawl demo</span>
+    </div>
+
+    <div class="crawl-wrap" aria-hidden="false">
+      <div class="crawl" id="crawl">
+        <h2>EPISODIO X · L’ASCESA DELLA SCINTILLA</h2>
+        <p>Il conflitto non è mai cessato. Nelle regioni esterne, flotte senza insegne inseguono echi di antiche battaglie. Ogni ipersalto lascia una scia di voci: un segnale, un richiamo.</p>
+        <p>Una giovane pilota, <strong>Lyra Sol</strong>, intercetta coordinate proibite che puntano al <em>Cuore della Nebbia</em>, un archivio dimenticato capace di risvegliare la Forza in chi ha coraggio di ascoltare.</p>
+        <p>Mentre le ombre si radunano e un nuovo ordine segreto tende agguati tra le stelle, Lyra dovrà scegliere: restare nascosta tra le rotte sicure o guidare una piccola alleanza oltre il terrore dell’ignoto…</p>
+        <p>Il destino della galassia si inclina di pochi gradi. A volte basta una scintilla.</p>
+      </div>
+    </div>
+  </main>
+
+  <div class="controls" role="group" aria-label="Comandi scena">
+    <button class="btn" id="replayBtn" aria-label="Rivedi il crawl">↻ Replay</button>
+    <button class="btn" id="warpBtn" aria-label="Salto nell’iperspazio">✦ Hyperspace</button>
+  </div>
+  <footer>Demo fan-made • Niente asset ufficiali</footer>
+
+  <script>
+  // ===== 3D Starfield (con warp) =====
+  (function(){
+    const canvas = document.getElementById('starfield');
+    const ctx = canvas.getContext('2d');
+    let w,h, DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+    let stars = []; const BASE_STARS = 420; // desktop
+    let speed = 6;      // velocità base
+    let targetSpeed = speed;
+
+    function resize(){
+      w = canvas.width = Math.floor(innerWidth * DPR);
+      h = canvas.height = Math.floor(innerHeight * DPR);
+      canvas.style.width = innerWidth + 'px';
+      canvas.style.height = innerHeight + 'px';
+
+      const count = Math.floor((innerWidth*innerHeight)/12000);
+      const N = Math.max(180, Math.min(BASE_STARS, count));
+      stars = [];
+      for(let i=0;i<N;i++){
+        stars.push({
+          x:(Math.random()-0.5)*w,
+          y:(Math.random()-0.5)*h,
+          z: Math.random()*w + 1,
+        });
+      }
+    }
+    window.addEventListener('resize', resize, {passive:true});
+    resize();
+
+    let last=0; function tick(t){
+      const dt = Math.min(40, t - last) / 16.666; // ~60fps normalize
+      last = t;
+
+      // easing verso targetSpeed
+      speed += (targetSpeed - speed) * 0.08 * dt;
+
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0,0,w,h);
+
+      for(let i=0;i<stars.length;i++){
+        const s = stars[i];
+        s.z -= speed * 4 * dt; // 4 = fattore prospettico
+        if(s.z <= 0) s.z = w;
+        const k = (DPR*130) / s.z;
+        const px = s.x * k + w/2;
+        const py = s.y * k + h/2;
+        if(px>=0 && px<w && py>=0 && py<h){
+          const size = (1 - s.z/w) * (1.8*DPR);
+          if(speed > 20){
+            // durante il warp disegna scie
+            ctx.globalAlpha = 0.9;
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = Math.max(1, size*0.8);
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(px - speed*1.2, py - speed*0.3);
+            ctx.stroke();
+          } else {
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(px, py, Math.max(0.6, size), 0, Math.PI*2);
+            ctx.fill();
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // ===== Astronavi random =====
+      if(typeof ships === "undefined"){
+        window.ships = [];
+        const SHIP_INTERVAL = 6000; // ogni 6 secondi
+        setInterval(()=>{
+          const side = Math.random() < 0.5 ? 'left' : 'right';
+          const y = Math.random() * h * 0.8 + h*0.1;
+          const speed = side === 'left' ? (2 + Math.random()*2) : -(2 + Math.random()*2);
+          ships.push({
+            x: side === 'left' ? -40 : w + 40,
+            y,
+            speed,
+            life: 0
+          });
+        }, SHIP_INTERVAL);
+      }
+
+      // disegna le astronavi
+      for(let i=ships.length-1; i>=0; i--){
+        const s = ships[i];
+        s.x += s.speed * dt * 4;
+        s.life += dt;
+
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.fillStyle = '#ffe81f';
+        ctx.beginPath();
+        ctx.moveTo(0, -6);
+        ctx.lineTo(12, 0);
+        ctx.lineTo(0, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        if(s.x < -60 || s.x > w+60 || s.life > 500) ships.splice(i,1);
+      }
+
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    // Hyperspace helper
+    const flash = document.getElementById('flash');
+    function hyperspace(){
+      targetSpeed = 42; // spinta
+      flash.classList.remove('show'); void flash.offsetWidth; flash.classList.add('show');
+      setTimeout(()=> targetSpeed = 6, 1200);
+    }
+
+    // Expose to buttons
+    document.getElementById('warpBtn').addEventListener('click', hyperspace);
+
+    // Replay: riavvia le animazioni CSS togglando la classe .play
+    document.getElementById('replayBtn').addEventListener('click', ()=>{
+      document.documentElement.classList.remove('play');
+      document.body.classList.remove('play');
+      // forza reflow
+      void document.body.offsetHeight;
+      document.documentElement.classList.add('play');
+      document.body.classList.add('play');
+      // piccolo salto iperspazio di scena
+      setTimeout(hyperspace, 800);
+    });
+  })();
+  </script>
+</body>
+</html>
